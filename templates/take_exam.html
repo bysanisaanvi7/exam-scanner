@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ exam.title }} | Smart Eval</title>
+<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033;margin:0;padding:28px 16px}.wrap{max-width:850px;margin:auto}.card{background:#fff;padding:24px;border:1px solid #e5e7eb;border-radius:12px;margin:18px 0}label{display:block;margin:12px 0}textarea{width:100%;min-height:110px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.submit{background:#4f46e5;color:white;border:0;padding:13px 20px;border-radius:8px;font-weight:bold;cursor:pointer}.muted{color:#64748b}a{color:#4f46e5;text-decoration:none}</style></head><body><main class="wrap">
+<p><a href="{{ url_for('student_dashboard') }}">← Dashboard</a></p><h1>{{ exam.title }}</h1><p class="muted">{{ exam.subject }} · {{ exam.total_marks }} marks</p>
+<p><strong>Answer every question.</strong> Once submitted, you cannot retake this exam.</p>
+<form method="POST" onsubmit="return confirm('Submit your exam? You cannot change answers afterwards.');">
+{% for question in questions %}<section class="card"><h3>Q{{ loop.index }}. {{ question.question_text }}</h3><p class="muted">{{ question.marks }} marks</p>
+{% if question.question_type == 'mcq' %}{% for letter, option in question.options.items() %}<label><input type="radio" name="answer_{{ question.id }}" value="{{ letter }}" required> <strong>{{ letter }}.</strong> {{ option }}</label>{% endfor %}
+{% else %}<label for="answer_{{ question.id }}">Your answer</label><textarea id="answer_{{ question.id }}" name="answer_{{ question.id }}" required maxlength="20000" placeholder="Type your answer here..."></textarea>{% endif %}</section>{% endfor %}
+<button class="submit" type="submit">Submit exam</button></form></main></body></html>

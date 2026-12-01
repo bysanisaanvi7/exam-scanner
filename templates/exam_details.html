@@ -64,10 +64,8 @@
         <p>Subject: {{ exam['subject'] }}</p>
         <p><strong>Total Marks:</strong> {{ exam['total_marks'] }}</p>
 
-        <a class="button"
-           href="{{ url_for('upload_answer_sheet', exam_id=exam['id']) }}">
-            + Upload Answer Sheet
-        </a>
+        <p class="muted">Students can access this exam from their Student Portal and submit typed answers online.</p>
+        <a class="button" href="{{ url_for('teacher_results') }}">View All Student Results</a>
     </div>
 
     <h2>Questions</h2>
@@ -114,7 +112,8 @@
             <tr>
                 <th>Submission ID</th>
                 <th>Student</th>
-                <th>File</th>
+                <th>Submission</th>
+                <th>Marks</th>
                 <th>Status</th>
                 <th>Submitted At</th>
             </tr>
@@ -124,8 +123,9 @@
                 <tr>
                     <td>{{ submission.id }}</td>
                     <td>{{ submission.student_name }}</td>
-                    <td>{{ submission.file_path.split('/')[-1].split('\\')[-1] }}</td>
-                    <td>{{ submission.status }}</td>
+                    <td>{% if submission.file_path == 'typed_submission' %}Typed answers{% else %}Uploaded file{% endif %}</td>
+                    <td>{% if submission.total_marks_awarded is not none %}{{ submission.total_marks_awarded }} / {{ exam['total_marks'] }}{% else %}Pending{% endif %}</td>
+                    <td>{{ submission.status|replace('_', ' ')|title }}</td>
                     <td>{{ submission.submitted_at }}</td>
                 </tr>
             {% endfor %}

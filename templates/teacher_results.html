@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student Results | Smart Eval</title>
+<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033;margin:0;padding:28px 16px}.wrap{max-width:1050px;margin:auto}.card{background:#fff;padding:22px;border:1px solid #e5e7eb;border-radius:12px;margin:16px 0}table{width:100%;border-collapse:collapse;background:white}th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb}a{color:#4f46e5;text-decoration:none}.muted{color:#64748b}@media(max-width:650px){.table-wrap{overflow-x:auto}}</style></head><body><main class="wrap">
+<p><a href="{{ url_for('teacher_dashboard') }}">← Teacher dashboard</a></p><h1>Student results</h1><p class="muted">Submissions for exams you created.</p>
+{% if submissions %}<div class="table-wrap"><table><thead><tr><th>Student</th><th>Email</th><th>Exam</th><th>Marks</th><th>Status</th><th>Submitted</th><th>Review</th></tr></thead><tbody>
+{% for item in submissions %}<tr><td>{{ item.student_name }}</td><td>{{ item.student_email }}</td><td>{{ item.exam_title }}</td><td>{% if item.total_marks_awarded is not none %}{{ item.total_marks_awarded }} / {{ item.total_marks }}{% else %}Pending{% endif %}</td><td>{{ item.status|replace('_',' ')|title }}</td><td>{{ item.submitted_at }}</td><td><a href="{{ url_for('review_submission', submission_id=item.id) }}">Open</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="card"><h3>No submissions yet</h3><p class="muted">Student submissions will appear here.</p></div>{% endif %}
+</main></body></html>

@@ -250,10 +250,188 @@ def teacher_dashboard():
 @app.route("/student")
 @role_required("student")
 def student_dashboard():
-    return (
-        f"Welcome, {session['name']}! "
-        "Student dashboard coming soon. "
-        '<a href="/logout">Log out</a>'
+    with get_connection() as connection:
+        exams = connection.execute(
+            """
+            SELECT e.id, e.title, e.subject, e.total_marks,
+                   u.name AS teacher_name,
+                   COUNT(DISTINCT q.id) AS question_count,
+                   s.id AS submission_id, s.status,
+                   s.total_marks_awarded
+            FROM exams e
+            JOIN users u ON u.id = e.teacher_id
+            LEFT JOIN questions q ON q.exam_id = e.id
+            LEFT JOIN submissions s
+              ON s.exam_id = e.id AND s.student_id = ?
+            GROUP BY e.id, e.title, e.subject, e.total_marks,
+                     u.name, s.id, s.status, s.total_marks_awarded
+            ORDER BY e.id DESC
+            """,
+            (session["user_id"],),
+        ).fetchall()
+
+    return render_template(
+        "student_dashboard.html", name=session["name"], exams=exams
+    )
+
+
+@app.route("/student/exams/<int:exam_id>", methods=["GET", "POST"])
+@role_required("student")
+def take_exam(exam_id):
+    with get_connection() as connection:
+        exam = connection.execute(
+            """
+            SELECT id, title, subject, total_marks
+            FROM exams WHERE id = ?
+            """,
+            (exam_id,),
+        ).fetchone()
+        if exam is None:
+            flash("Exam not found.")
+            return redirect(url_for("student_dashboard"))
+
+        questions = connection.execute(
+            """
+            SELECT id, question_text, question_type, marks, options_json
+            FROM questions WHERE exam_id = ? ORDER BY id
+            """,
+            (exam_id,),
+        ).fetchall()
+
+        existing = connection.execute(
+            """
+            SELECT id FROM submissions
+            WHERE exam_id = ? AND student_id = ?
+            """,
+            (exam_id, session["user_id"]),
+        ).fetchone()
+
+    if existing:
+        flash("You have already submitted this exam.")
+        return redirect(url_for("student_result", submission_id=existing["id"]))
+
+    if not questions:
+        flash("This exam does not have any questions yet.")
+        return redirect(url_for("student_dashboard"))
+
+    if request.method == "GET":
+        parsed_questions = []
+        for row in questions:
+            item = dict(row)
+            try:
+                item["options"] = json.loads(item["options_json"] or "{}")
+            except (json.JSONDecodeError, TypeError):
+                item["options"] = {}
+            parsed_questions.append(item)
+        return render_template(
+            "take_exam.html", exam=exam, questions=parsed_questions
+        )
+
+    answers = {}
+    for question in questions:
+        raw_answer = request.form.get(f"answer_{question['id']}", "")
+        answer = raw_answer.strip()
+        if not answer:
+            flash("Please answer every question before submitting.")
+            return redirect(url_for("take_exam", exam_id=exam_id))
+        answers[question["id"]] = answer
+
+    total_awarded = 0.0
+    needs_review = False
+    evaluated = []
+
+    for question in questions:
+        answer = answers[question["id"]]
+        if question["question_type"] == "mcq":
+            correct = answer.strip().upper()
+            is_correct = correct == str(question["answer_key"]).strip().upper()
+            awarded = float(question["marks"]) if is_correct else 0.0
+            feedback = "Correct answer." if is_correct else "Incorrect answer."
+            review = 0
+        else:
+            normalize = lambda value: " ".join(value.casefold().split())
+            is_correct = normalize(answer) == normalize(question["answer_key"])
+            awarded = float(question["marks"]) if is_correct else 0.0
+            feedback = (
+                "Exact match with the reference answer."
+                if is_correct
+                else "Flagged for teacher review; descriptive answers are not AI-graded."
+            )
+            review = 0 if is_correct else 1
+            if review:
+                needs_review = True
+
+        total_awarded += awarded
+        evaluated.append(
+            (question["id"], answer, awarded, feedback, review)
+        )
+
+    status = "review_required" if needs_review else "evaluated"
+
+    try:
+        with get_connection() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO submissions
+                    (exam_id, student_id, file_path, status, total_marks_awarded)
+                VALUES (?, ?, 'typed_submission', ?, ?)
+                """,
+                (exam_id, session["user_id"], status, total_awarded),
+            )
+            submission_id = cursor.lastrowid
+
+            for question_id, answer, awarded, feedback, review in evaluated:
+                connection.execute(
+                    """
+                    INSERT INTO evaluated_answers
+                    (submission_id, question_id, extracted_text,
+                     marks_awarded, feedback, needs_review)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (submission_id, question_id, answer, awarded, feedback, review),
+                )
+    except sqlite3.IntegrityError:
+        flash("Your submission has already been recorded.")
+        return redirect(url_for("student_dashboard"))
+
+    flash("Your answers have been submitted.")
+    return redirect(url_for("student_result", submission_id=submission_id))
+
+
+@app.route("/student/results/<int:submission_id>")
+@role_required("student")
+def student_result(submission_id):
+    with get_connection() as connection:
+        submission = connection.execute(
+            """
+            SELECT s.id, s.status, s.total_marks_awarded, s.submitted_at,
+                   e.title, e.subject, e.total_marks
+            FROM submissions s
+            JOIN exams e ON e.id = s.exam_id
+            WHERE s.id = ? AND s.student_id = ?
+            """,
+            (submission_id, session["user_id"]),
+        ).fetchone()
+
+        if submission is None:
+            flash("Result not found.")
+            return redirect(url_for("student_dashboard"))
+
+        answers = connection.execute(
+            """
+            SELECT q.question_text, q.question_type, q.marks,
+                   ea.extracted_text, ea.marks_awarded,
+                   ea.feedback, ea.needs_review
+            FROM evaluated_answers ea
+            JOIN questions q ON q.id = ea.question_id
+            WHERE ea.submission_id = ?
+            ORDER BY q.id
+            """,
+            (submission_id,),
+        ).fetchall()
+
+    return render_template(
+        "student_result.html", submission=submission, answers=answers
     )
 
 
@@ -673,6 +851,90 @@ def upload_answer_sheet(exam_id):
     return redirect(url_for("exam_details", exam_id=exam_id))
 
 
+@app.route("/teacher/submissions/<int:submission_id>", methods=["GET", "POST"])
+@role_required("teacher")
+def review_submission(submission_id):
+    with get_connection() as connection:
+        submission = connection.execute(
+            """
+            SELECT s.id, s.status, s.total_marks_awarded, s.submitted_at,
+                   e.id AS exam_id, e.title, e.total_marks,
+                   u.name AS student_name, u.email AS student_email
+            FROM submissions s
+            JOIN exams e ON e.id = s.exam_id
+            JOIN users u ON u.id = s.student_id
+            WHERE s.id = ? AND e.teacher_id = ?
+            """,
+            (submission_id, session["user_id"]),
+        ).fetchone()
+
+        if submission is None:
+            flash("Submission not found.")
+            return redirect(url_for("teacher_results"))
+
+        if request.method == "POST":
+            rows = connection.execute(
+                """
+                SELECT ea.id, q.marks
+                FROM evaluated_answers ea
+                JOIN questions q ON q.id = ea.question_id
+                WHERE ea.submission_id = ?
+                """,
+                (submission_id,),
+            ).fetchall()
+
+            new_total = 0.0
+            for row in rows:
+                try:
+                    awarded = float(request.form.get(f"marks_{row['id']}", ""))
+                except (TypeError, ValueError):
+                    flash("Enter a valid mark for every answer.")
+                    return redirect(url_for("review_submission", submission_id=submission_id))
+                if awarded < 0 or awarded > float(row["marks"]):
+                    flash("Marks must be between zero and the question's maximum marks.")
+                    return redirect(url_for("review_submission", submission_id=submission_id))
+                new_total += awarded
+                connection.execute(
+                    """
+                    UPDATE evaluated_answers
+                    SET marks_awarded = ?, needs_review = 0,
+                        feedback = 'Reviewed and confirmed by teacher.'
+                    WHERE id = ?
+                    """,
+                    (awarded, row["id"]),
+                )
+
+            connection.execute(
+                """
+                UPDATE submissions
+                SET total_marks_awarded = ?, status = 'evaluated'
+                WHERE id = ?
+                """,
+                (new_total, submission_id),
+            )
+            flash("Review saved and final marks updated.")
+            return redirect(url_for("review_submission", submission_id=submission_id))
+
+        answers = connection.execute(
+            """
+            SELECT ea.id, ea.extracted_text, ea.marks_awarded,
+                   ea.feedback, ea.needs_review,
+                   q.question_text, q.question_type, q.marks
+            FROM evaluated_answers ea
+            JOIN questions q ON q.id = ea.question_id
+            WHERE ea.submission_id = ?
+            ORDER BY q.id
+            """,
+            (submission_id,),
+        ).fetchall()
+
+    return render_template(
+        "teacher_submission_detail.html",
+        submission=submission,
+        answers=answers,
+    )
+
+
 # ============================================================
 # HANDLE FILES THAT EXCEED THE UPLOAD LIMIT
 # ============================================================
@@ -690,7 +952,21 @@ def file_too_large(error):
 @app.route("/teacher/results")
 @role_required("teacher")
 def teacher_results():
-    return "Teacher Results page is coming soon."
+    with get_connection() as connection:
+        submissions = connection.execute(
+            """
+            SELECT s.id, s.status, s.total_marks_awarded, s.submitted_at,
+                   e.title AS exam_title, e.total_marks,
+                   u.name AS student_name, u.email AS student_email
+            FROM submissions s
+            JOIN exams e ON e.id = s.exam_id
+            JOIN users u ON u.id = s.student_id
+            WHERE e.teacher_id = ?
+            ORDER BY s.submitted_at DESC
+            """,
+            (session["user_id"],),
+        ).fetchall()
+    return render_template("teacher_results.html", submissions=submissions)
 
 
 # ============================================================
