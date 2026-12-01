@@ -292,7 +292,7 @@ def take_exam(exam_id):
 
         questions = connection.execute(
             """
-            SELECT id, question_text, question_type, marks, options_json
+            SELECT id, question_text, question_type, marks, answer_key, options_json
             FROM questions WHERE exam_id = ? ORDER BY id
             """,
             (exam_id,),
@@ -318,6 +318,7 @@ def take_exam(exam_id):
         parsed_questions = []
         for row in questions:
             item = dict(row)
+            item.pop("answer_key", None)  # never send answers to the student
             try:
                 item["options"] = json.loads(item["options_json"] or "{}")
             except (json.JSONDecodeError, TypeError):
