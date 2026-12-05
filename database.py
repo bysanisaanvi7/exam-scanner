@@ -82,6 +82,15 @@ def initialize_database():
                 FOREIGN KEY (question_id) REFERENCES questions(id),
                 UNIQUE (submission_id, question_id)
             );
+
+            CREATE TABLE IF NOT EXISTS submission_images (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                submission_id INTEGER NOT NULL,
+                stored_name TEXT NOT NULL,
+                original_name TEXT NOT NULL,
+                FOREIGN KEY (submission_id) REFERENCES submissions(id)
+                    ON DELETE CASCADE
+            );
         """)
 
         # Safely update existing databases without deleting user accounts.
@@ -100,6 +109,32 @@ def initialize_database():
         if "marking_rubric" not in question_columns:
             connection.execute(
                 "ALTER TABLE questions ADD COLUMN marking_rubric TEXT"
+            )
+
+        # Exam modes: 'standard' (MCQ + descriptive), 'typed', 'handwritten'.
+        exam_columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(exams)"
+            ).fetchall()
+        }
+
+        if "exam_mode" not in exam_columns:
+            connection.execute(
+                "ALTER TABLE exams "
+                "ADD COLUMN exam_mode TEXT NOT NULL DEFAULT 'standard'"
+            )
+
+        submission_columns = {
+            row["name"]
+            for row in connection.execute(
+                "PRAGMA table_info(submissions)"
+            ).fetchall()
+        }
+
+        if "overall_feedback" not in submission_columns:
+            connection.execute(
+                "ALTER TABLE submissions ADD COLUMN overall_feedback TEXT"
             )
 
     print(f"Database initialized at: {DATABASE_PATH}")

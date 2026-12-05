@@ -63,3 +63,19 @@ Keep the terminal running while using the app. The SQLite database is created au
 - The database and `.env` are excluded from Git by `.gitignore`.
 - This version uses typed answers; it does not perform handwriting OCR.
 - The legacy teacher file-upload route remains in the code for compatibility but is not part of the student exam workflow.
+
+## Exam types
+
+When creating an exam, the teacher chooses a type:
+
+- **Standard**: MCQ and descriptive questions (unchanged).
+- **Typed Answer Examination**: descriptive questions with model answers. Students type answers and see an AI Evaluation report (marks, feedback, status).
+- **Handwritten Answer Examination**: students upload photographs of their handwritten sheet, review and optionally edit the "Converted Text", confirm, and submit. The teacher then reviews the photographs and awards marks.
+
+### Demo data
+
+The OCR and AI evaluation are **simulated**. No OCR or AI service is called. All converted text, marks and feedback come from `demo_data/demo_data.json`.
+
+- The sample handwritten sheet is `demo_data/mini_project_demo.pdf`. An upload is recognised if its SHA-256 matches, or its file name contains a fragment listed under `filename_contains` in the JSON.
+- On the Create Exam page, choose Typed or Handwritten and click **Load sample question paper** to fill the form.
+- Typed evaluation results are applied by question order, and only when the question's marks equal the sample's maximum marks (5). Otherwise the answer is left for the teacher to mark.

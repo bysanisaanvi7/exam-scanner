@@ -1,0 +1,97 @@
+{
+  "_readme": "Sample data for the Smart Eval demo. Only the values in this file are used by the simulated OCR and AI evaluation. Edit this file to change what the demo shows.",
+  "typed": {
+    "exam_title": "Descriptive Test – Set 1",
+    "subject": "Computer Networks",
+    "semester": "V Semester – CSE",
+    "student_name": "Demo Student",
+    "marks_per_question": 5,
+    "questions": [
+      {
+        "number": 1,
+        "question": "Explain the OSI Reference Model with a neat diagram. Describe the functions of all seven layers.",
+        "model_answer": "The OSI (Open Systems Interconnection) model is a reference model that explains how data is transferred between two computers over a network. It consists of seven layers, and each layer performs a specific function.\n\n1. Physical Layer: Transmits raw bits through cables, wireless signals and other physical media.\n2. Data Link Layer: Provides reliable data transfer between directly connected devices. It also handles error detection and framing.\n3. Network Layer: Transfers packets from source to destination using logical addressing and routing. Example: IP.\n4. Transport Layer: Provides end-to-end communication and manages data delivery. Examples: TCP and UDP.\n5. Session Layer: Establishes, manages and terminates communication sessions between applications.\n6. Presentation Layer: Converts data into a suitable format and performs encryption, decryption and compression.\n7. Application Layer: Provides network services directly to users and applications. Examples: HTTP, FTP and SMTP.\n\nDiagram:\nApplication Layer\nPresentation Layer\nSession Layer\nTransport Layer\nNetwork Layer\nData Link Layer\nPhysical Layer\n\nConclusion: The OSI model helps understand network communication by dividing it into seven manageable layers.",
+        "student_answer": "The OSI model is a seven-layer reference model used for communication between computers. Its layers are Physical, Data Link, Network, Transport, Session, Presentation and Application. Each layer performs different functions in data communication.",
+        "marks": 4,
+        "max_marks": 5,
+        "feedback": "The student correctly identified all seven layers and explained the purpose of the OSI model. More detailed explanation of individual layer functions is required.",
+        "status": "Evaluated"
+      },
+      {
+        "number": 2,
+        "question": "What is network topology? Explain the different types of network topologies with their advantages and disadvantages.",
+        "model_answer": "Network topology refers to the physical or logical arrangement of computers and other devices in a network. It describes how devices are connected and how data travels between them.\n\nTypes of Network Topologies:\n\n1. Bus Topology:\n- All computers are connected to a single main cable.\n- Data travels through the common cable.\n- Advantages: Easy to install and inexpensive.\n- Disadvantages: If the main cable fails, the entire network stops working.\n\n2. Star Topology:\n- All computers are connected to a central device such as a switch or hub.\n- All communication passes through the central device.\n- Advantages: Easy to manage and troubleshoot.\n- Disadvantages: If the central device fails, the entire network stops working.\n\n3. Ring Topology:\n- Each computer is connected to two neighbouring computers, forming a circular arrangement.\n- Data travels from one device to another around the ring.\n- Advantages: Data transmission can be organized and collisions can be controlled.\n- Disadvantages: Failure of one connection may affect the entire network.\n\n4. Mesh Topology:\n- Every device is connected to multiple other devices.\n- It provides multiple paths for data transmission.\n- Advantages: Highly reliable and fault-tolerant.\n- Disadvantages: Expensive and difficult to install.\n\n5. Tree Topology:\n- It combines multiple star networks in a hierarchical structure.\n- Advantages: Easy to expand and manage large networks.\n- Disadvantages: Failure of the main backbone can affect many connected devices.\n\nConclusion: Different network topologies are selected based on cost, reliability, network size and requirements.",
+        "student_answer": "Network topology refers to the arrangement of computers in a network. The main types are Bus, Star, Ring, Mesh and Tree topology. Star topology uses a central device, while Bus topology uses a common cable.",
+        "marks": 4,
+        "max_marks": 5,
+        "feedback": "The student correctly explained the meaning of network topology and identified the major types. Advantages and disadvantages of all topologies could have been explained in more detail.",
+        "status": "Evaluated"
+      },
+      {
+        "number": 3,
+        "question": "Explain the TCP/IP reference model and describe the functions of its four layers.",
+        "model_answer": "TCP/IP stands for Transmission Control Protocol/Internet Protocol. It is a communication model used to connect devices over the internet and other networks.\n\nThe TCP/IP model consists of four layers.\n\n1. Application Layer:\n- Provides network services to user applications.\n- Supports communication between software applications.\n- Protocols include HTTP, FTP, SMTP and DNS.\n\n2. Transport Layer:\n- Provides communication between devices from end to end.\n- Divides data into smaller segments.\n- TCP provides reliable communication, while UDP provides faster communication without guaranteeing delivery.\n\n3. Internet Layer:\n- Handles logical addressing and routing of packets.\n- Finds the path through which data should travel.\n- Protocols include IP and ICMP.\n\n4. Network Access Layer:\n- Handles the transmission of data through the physical network.\n- Deals with hardware addressing and access to transmission media.\n- Examples include Ethernet and Wi-Fi.\n\nAdvantages of TCP/IP:\n\n1. Supports communication between different types of computers.\n2. Provides reliable data transfer through TCP.\n3. Supports large networks and internet communication.\n4. It is scalable and widely used.\n\nConclusion: The TCP/IP model is the foundation of internet communication and enables different devices to communicate with each other.",
+        "student_answer": "TCP/IP is a communication model used on the internet. It consists of four layers: Application, Transport, Internet and Network Access. Each layer performs specific functions in data transmission.",
+        "marks": 4,
+        "max_marks": 5,
+        "feedback": "All four layers are correctly identified. The answer would improve with more explanation of the protocols and functions of each layer.",
+        "status": "Evaluated"
+      },
+      {
+        "number": 4,
+        "question": "Differentiate between TCP and UDP. Explain their features and applications.",
+        "model_answer": "TCP (Transmission Control Protocol) and UDP (User Datagram Protocol) are transport-layer protocols used for communication over computer networks.\n\nTCP (Transmission Control Protocol):\n\n1. TCP is a connection-oriented protocol.\n2. It establishes a connection before transferring data.\n3. It provides reliable data delivery.\n4. It uses acknowledgements to confirm successful data reception.\n5. It provides error checking and flow control.\n6. It is generally slower than UDP.\n\nApplications: Web browsing, email and file transfers.\n\nUDP (User Datagram Protocol):\n\n1. UDP is a connectionless protocol.\n2. It does not establish a connection before sending data.\n3. It does not guarantee successful data delivery.\n4. It does not use acknowledgements for every packet.\n5. It has less overhead and is faster.\n6. It is suitable for real-time applications.\n\nApplications: Online gaming, video streaming and voice calls.\n\nDifferences between TCP and UDP:\n\nTCP | UDP\nConnection-oriented | Connectionless\nReliable delivery | Delivery is not guaranteed\nUses acknowledgements | No acknowledgements for every packet\nGenerally slower | Generally faster\nMore overhead | Less overhead\nUsed in file transfer and email | Used in gaming and streaming\n\nConclusion: TCP is preferred when reliability is important, whereas UDP is preferred when speed and low delay are important.",
+        "student_answer": "TCP is a connection-oriented and reliable protocol. UDP is a connectionless protocol and does not guarantee delivery. TCP is used in file transfer and email, whereas UDP is used in gaming and video streaming.",
+        "marks": 5,
+        "max_marks": 5,
+        "feedback": "The student clearly explained the differences between TCP and UDP and provided appropriate applications for both protocols.",
+        "status": "Evaluated"
+      },
+      {
+        "number": 5,
+        "question": "What is routing? Explain the different types of routing techniques used in computer networks.",
+        "model_answer": "Routing is the process of selecting the best path for transferring data packets from a source network to a destination network.\n\nRouters use routing information to forward packets through the network.\n\nTypes of Routing:\n\n1. Static Routing:\n- Routes are manually configured by the network administrator.\n- The routes do not change automatically when network conditions change.\n- Advantages: Simple, secure and requires fewer router resources.\n- Disadvantages: Difficult to manage in large networks and requires manual updates.\n\n2. Dynamic Routing:\n- Routes are automatically learned and updated using routing protocols.\n- Routers exchange information to find suitable paths.\n- Advantages: Automatically adapts to network changes and is suitable for large networks.\n- Disadvantages: Requires more processing power and configuration.\n\n3. Default Routing:\n- A default route is used when no specific route to the destination is available.\n- It forwards packets to a predefined next-hop router.\n- It is commonly used in small networks to connect to the internet.\n\nExamples of Routing Protocols:\n- RIP (Routing Information Protocol)\n- OSPF (Open Shortest Path First)\n- BGP (Border Gateway Protocol)\n\nConclusion: Routing helps transfer data efficiently across networks. Static, dynamic and default routing are selected depending on the network size and requirements.",
+        "student_answer": "Routing is the process of selecting the best path for transferring data packets. The three types are Static Routing, Dynamic Routing and Default Routing. Static routing is manually configured, while dynamic routing updates routes automatically.",
+        "marks": 4,
+        "max_marks": 5,
+        "feedback": "The student correctly explained routing and identified its three main types. Additional explanation of advantages, disadvantages and routing protocols would improve the answer.",
+        "status": "Evaluated"
+      }
+    ],
+    "final": {
+      "overall_feedback": "The student demonstrates a good understanding of Computer Networks concepts. Most answers cover the important points, but some answers require additional explanation and examples."
+    }
+  },
+  "handwritten": {
+    "exam_title": "Descriptive Test",
+    "subject": "Software Engineering",
+    "exam_type": "Descriptive Test",
+    "student_name": "Sigi M.S.",
+    "usn": "1RX24CS248",
+    "sample_file": {
+      "sha256": [
+        "6e9c8517d10bb026c4e8d402524e7012b50009f67ec8752410d5e5d2da69d0aa"
+      ],
+      "filename_contains": [
+        "mini_project_demo"
+      ]
+    },
+    "questions": [
+      {
+        "number": 1,
+        "question": "What is Software Engineering? Explain its importance.",
+        "converted_answer": "Software Engineering is the process of designing, developing, testing and maintaining software. It helps developers create reliable software, improves efficiency, follows a systematic approach, reduces errors and improves quality."
+      },
+      {
+        "number": 2,
+        "question": "What is Software Development Life Cycle?",
+        "converted_answer": "Software Development Life Cycle is a step-by-step process used to develop software. The stages include Planning, Requirement Analysis, Design, Development, Testing and Maintenance."
+      },
+      {
+        "number": 3,
+        "question": "What is Project Management?",
+        "converted_answer": "Project Management is the process of planning, organizing and controlling activities to complete a project successfully. It helps manage time, cost, resources and team members and ensures completion within the given deadline and budget."
+      }
+    ]
+  }
+}

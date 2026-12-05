@@ -1,7 +1,90 @@
+{% macro num(v) -%}{% if v is none %}Pending{% elif v == v|round %}{{ v|round|int }}{% else %}{{ v }}{% endif %}{%- endmacro %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Exam Result | Smart Eval</title>
-<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033;margin:0;padding:28px 16px}.wrap{max-width:850px;margin:auto}.card{background:#fff;padding:22px;border:1px solid #e5e7eb;border-radius:12px;margin:16px 0}.muted{color:#64748b}.score{font-size:26px;font-weight:bold;color:#3730a3}a{color:#4f46e5;text-decoration:none}.flag{color:#b45309;font-weight:bold}.good{color:#15803d;font-weight:bold}</style></head><body><main class="wrap">
-<p><a href="{{ url_for('student_dashboard') }}">← Student dashboard</a></p><h1>{{ submission.title }}</h1><p class="muted">{{ submission.subject }} · Submitted {{ submission.submitted_at }}</p>
+<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033;margin:0;padding:28px 16px}.wrap{max-width:850px;margin:auto}.card{background:#fff;padding:22px;border:1px solid #e5e7eb;border-radius:12px;margin:16px 0}.muted{color:#64748b}.score{font-size:26px;font-weight:bold;color:#3730a3}a{color:#4f46e5;text-decoration:none}.flag{color:#b45309;font-weight:bold}.good{color:#15803d;font-weight:bold}
+.flash{background:#ecfdf5;color:#065f46;padding:12px 14px;border-radius:8px;margin:14px 0}
+.badge{display:inline-block;background:#e0e7ff;color:#3730a3;font-size:13px;font-weight:bold;padding:5px 11px;border-radius:999px}
+.ai-head{background:linear-gradient(135deg,#eef2ff,#f5f3ff);border:1px solid #c7d2fe}
+.pill{display:inline-block;font-size:13px;font-weight:bold;padding:4px 10px;border-radius:999px}
+.pill.ok{background:#dcfce7;color:#166534}.pill.wait{background:#fef3c7;color:#92400e}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stat{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px}.stat span{display:block;font-size:12px;color:#64748b}.stat strong{font-size:20px;color:#1e1b4b}
+.feedback{background:#f8fafc;border-left:4px solid #6366f1;border-radius:6px;padding:10px 14px;margin:10px 0}
+.answer-box{background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:12px;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.photo{margin:12px 0}.photo img{max-width:100%;border-radius:10px;border:1px solid #e5e7eb;display:block}.photo embed{width:100%;height:560px;border:1px solid #e5e7eb;border-radius:10px}.photo figcaption{font-size:13px;color:#64748b;margin-top:6px}
+.processing{background:linear-gradient(135deg,#eef2ff,#f5f3ff);border:1px solid #c7d2fe;border-radius:12px;padding:22px;margin:18px 0}
+.bar{height:10px;background:#e0e7ff;border-radius:999px;overflow:hidden;margin:14px 0 10px}.bar span{display:block;height:100%;width:0;background:#4f46e5;border-radius:999px;transition:width .35s ease}
+.step{color:#3730a3;font-weight:bold;margin:0}
+.demo{font-size:13px;color:#64748b;margin-top:18px}</style></head><body><main class="wrap">
+<p><a href="{{ url_for('student_dashboard') }}">← Student dashboard</a></p>
+{% with messages = get_flashed_messages() %}{% for message in messages %}<p class="flash">{{ message }}</p>{% endfor %}{% endwith %}
+<h1>{{ submission.title }}</h1><p class="muted">{{ submission.subject }} · Submitted {{ submission.submitted_at }}</p>
+
+{% if submission.exam_mode == 'typed' %}
+
+{% if fresh %}<section class="processing" id="processing"><p class="step" id="stepText">Reading your answers…</p><div class="bar"><span id="barFill"></span></div><p class="muted" style="margin:0;font-size:13px">Smart Eval AI is evaluating your answers.</p></section>{% endif %}
+
+<div id="report" {% if fresh %}hidden{% endif %}>
+<section class="card ai-head">
+  <div class="row"><h2 style="margin:0">✨ AI Evaluation Report</h2>{% if summary.complete %}<span class="pill ok">Evaluation Completed</span>{% else %}<span class="pill wait">Pending teacher marking</span>{% endif %}</div>
+  <p class="score">{% if submission.total_marks_awarded is not none %}{{ num(submission.total_marks_awarded) }} / {{ num(submission.total_marks) }} marks{% if summary.percentage %} · {{ summary.percentage }}%{% endif %}{% else %}Marks pending{% endif %}</p>
+  <div class="grid">
+    <div class="stat"><span>Total questions</span><strong>{{ summary.total_questions }}</strong></div>
+    <div class="stat"><span>Evaluated questions</span><strong>{{ summary.evaluated }}</strong></div>
+    <div class="stat"><span>Maximum marks</span><strong>{{ num(submission.total_marks) }}</strong></div>
+    <div class="stat"><span>Marks obtained</span><strong>{{ num(submission.total_marks_awarded) }}</strong></div>
+  </div>
+  {% if submission.overall_feedback %}<p><strong>Overall feedback</strong></p><div class="feedback">{{ submission.overall_feedback }}</div>{% endif %}
+  {% if not summary.complete %}<p class="flag">Some answers have not been evaluated yet and are waiting for your teacher.</p>{% endif %}
+</section>
+
+<h2>Answer-by-answer evaluation</h2>
+{% for answer in answers %}<section class="card">
+  <div class="row"><h3 style="margin:0">Q{{ loop.index }}. {{ answer.question_text }}</h3>{% if answer.needs_review %}<span class="pill wait">Pending teacher review</span>{% else %}<span class="pill ok">Evaluated</span>{% endif %}</div>
+  <p><strong>Your answer</strong></p><div class="answer-box">{{ answer.extracted_text }}</div>
+  <p><strong>Marks awarded:</strong> {{ num(answer.marks_awarded) }} / {{ num(answer.marks) }}</p>
+  <p><strong>AI feedback</strong></p><div class="feedback">{{ answer.feedback }}</div>
+</section>{% else %}<p>Answer details are not available.</p>{% endfor %}
+<p class="demo">Demo mode: this evaluation uses predefined sample results, not a live AI service.</p>
+</div>
+
+{% elif submission.exam_mode == 'handwritten' %}
+
+<section class="card"><div class="row"><div>
+  <p class="score">{% if submission.total_marks_awarded is not none %}{{ num(submission.total_marks_awarded) }} / {{ num(submission.total_marks) }} marks{% else %}Marks pending{% endif %}</p>
+  <p>Status: <strong>{% if submission.status == 'evaluated' %}Marked by your teacher{% else %}Submitted, waiting for teacher marking{% endif %}</strong></p></div>
+  <span class="badge">✍️ Handwritten Answer Examination</span></div></section>
+
+{% if images %}<section class="card"><h2 style="margin-top:0">Your uploaded photographs</h2>
+{% for image in images %}{% set ext = image.original_name.rsplit('.', 1)[-1]|lower %}<figure class="photo">{% if ext == 'pdf' %}<embed src="{{ url_for('serve_upload', filename=image.stored_name) }}" type="application/pdf">{% else %}<img src="{{ url_for('serve_upload', filename=image.stored_name) }}" alt="Your answer sheet {{ loop.index }}">{% endif %}<figcaption>{{ image.original_name }} · <a href="{{ url_for('serve_upload', filename=image.stored_name) }}" target="_blank" rel="noopener">Open full size</a></figcaption></figure>{% endfor %}</section>{% endif %}
+
+<h2>Converted Text</h2>
+{% for answer in answers %}<section class="card">
+  <h3 style="margin-top:0">Question {{ loop.index }}</h3><p>{{ answer.question_text }}</p>
+  <p><strong>Converted answer (confirmed by you)</strong></p><div class="answer-box">{{ answer.extracted_text or 'No text was submitted for this question.' }}</div>
+  <p><strong>Marks:</strong> {{ num(answer.marks_awarded) }} / {{ num(answer.marks) }}</p>
+  <p class="{% if answer.needs_review %}flag{% else %}good{% endif %}">{{ answer.feedback }}</p>
+</section>{% else %}<p>Answer details are not available.</p>{% endfor %}
+
+{% else %}
+
 <div class="card"><p class="score">{{ submission.total_marks_awarded }} / {{ submission.total_marks }} marks</p><p>Status: <strong>{{ submission.status|replace('_',' ')|title }}</strong></p>{% if submission.status == 'review_required' %}<p class="flag">Some descriptive answers need teacher review. The displayed score currently awards marks only for exact matches.</p>{% else %}<p class="good">All answers were automatically matched.</p>{% endif %}</div>
 <h2>Answer breakdown</h2>{% for answer in answers %}<section class="card"><h3>Q{{ loop.index }}. {{ answer.question_text }}</h3><p><strong>Your answer:</strong> {{ answer.extracted_text }}</p><p><strong>Marks:</strong> {{ answer.marks_awarded }} / {{ answer.marks }}</p><p class="{% if answer.needs_review %}flag{% else %}good{% endif %}">{{ answer.feedback }}</p></section>{% else %}<p>Answer details are not available.</p>{% endfor %}
+
+{% endif %}
+
+{% if fresh and submission.exam_mode == 'typed' %}<script>
+(function () {
+  const steps = ["Reading your answers…", "Comparing with the model answers…", "Generating marks and feedback…"];
+  const text = document.getElementById("stepText"), fill = document.getElementById("barFill");
+  let index = 0; fill.style.width = "10%";
+  const timer = setInterval(function () {
+    index += 1;
+    if (index < steps.length) { text.textContent = steps[index]; fill.style.width = (10 + index * 40) + "%"; }
+    else { clearInterval(timer); fill.style.width = "100%";
+      setTimeout(function () { document.getElementById("processing").hidden = true; document.getElementById("report").hidden = false; }, 400); }
+  }, 900);
+})();
+</script>{% endif %}
 </main></body></html>

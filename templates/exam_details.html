@@ -60,11 +60,18 @@
     <p><a class="back" href="{{ url_for('my_exams') }}">← Back to My Exams</a></p>
 
     <div class="card">
+        {% if exam['exam_mode'] == 'typed' %}<span class="badge">✨ Typed Answer Examination · AI evaluation</span>{% elif exam['exam_mode'] == 'handwritten' %}<span class="badge">✍️ Handwritten Answer Examination · photo upload</span>{% endif %}
         <h1>{{ exam['title'] }}</h1>
         <p>Subject: {{ exam['subject'] }}</p>
         <p><strong>Total Marks:</strong> {{ exam['total_marks'] }}</p>
 
+        {% if exam['exam_mode'] == 'typed' %}
+        <p class="muted">Students type their answers in the Student Portal. Smart Eval AI then shows marks, feedback and evaluation status for each answer.</p>
+        {% elif exam['exam_mode'] == 'handwritten' %}
+        <p class="muted">Students upload photographs of their handwritten answer sheet in the Student Portal, check the converted text and submit. You then review the photographs and award marks.</p>
+        {% else %}
         <p class="muted">Students can access this exam from their Student Portal and submit typed answers online.</p>
+        {% endif %}
         <a class="button" href="{{ url_for('teacher_results') }}">View All Student Results</a>
     </div>
 
@@ -116,6 +123,7 @@
                 <th>Marks</th>
                 <th>Status</th>
                 <th>Submitted At</th>
+                <th>Review</th>
             </tr>
         </thead>
         <tbody>
@@ -123,10 +131,11 @@
                 <tr>
                     <td>{{ submission.id }}</td>
                     <td>{{ submission.student_name }}</td>
-                    <td>{% if submission.file_path == 'typed_submission' %}Typed answers{% else %}Uploaded file{% endif %}</td>
+                    <td>{% if submission.file_path == 'typed_submission' %}Typed answers{% elif submission.file_path == 'handwritten_submission' %}Handwritten photographs{% else %}Uploaded file{% endif %}</td>
                     <td>{% if submission.total_marks_awarded is not none %}{{ submission.total_marks_awarded }} / {{ exam['total_marks'] }}{% else %}Pending{% endif %}</td>
                     <td>{{ submission.status|replace('_', ' ')|title }}</td>
                     <td>{{ submission.submitted_at }}</td>
+                    <td>{% if submission.file_path in ('typed_submission', 'handwritten_submission') %}<a href="{{ url_for('review_submission', submission_id=submission.id) }}">Open</a>{% endif %}</td>
                 </tr>
             {% endfor %}
         </tbody>

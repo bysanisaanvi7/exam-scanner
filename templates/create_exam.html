@@ -21,6 +21,9 @@
         .question { border-top: 1px solid #e5e7eb; padding-top: 20px; margin-top: 20px; }
         .message { background: #fff1f2; color: #be123c; padding: 12px; border-radius: 8px; }
         .remove { background: #fee2e2; color: #991b1b; margin-top: 12px; }
+        .hint { color: #64748b; font-size: 14px; margin: 8px 0 0; }
+        .sample-box { margin-top: 12px; padding: 14px; background: #eef2ff; border: 1px dashed #a5b4fc; border-radius: 10px; }
+        .sample-box p { margin: 0 0 10px; color: #3730a3; font-size: 14px; }
         @media(max-width: 550px) { .card { padding: 18px; } }
     </style>
 </head>
@@ -43,6 +46,19 @@
         <section class="card">
             <h2>Exam details</h2>
 
+            <label for="exam_mode">Exam type</label>
+            <select id="exam_mode" name="exam_mode">
+                <option value="standard">Standard — MCQ and descriptive questions</option>
+                <option value="typed">Typed Answer Examination — AI evaluation</option>
+                <option value="handwritten">Handwritten Answer Examination — photo upload and text extraction</option>
+            </select>
+            <p class="hint" id="modeHint"></p>
+
+            <div class="sample-box" id="sampleBox" hidden>
+                <p id="sampleText"></p>
+                <button type="button" class="secondary" id="loadSample">Load sample question paper</button>
+            </div>
+
             <label for="title">Exam title</label>
             <input id="title" name="title" required maxlength="150"
                    placeholder="e.g. Data Structures Internal Assessment">
@@ -63,7 +79,7 @@
             <div id="questions"></div>
 
             <div class="actions">
-                <button type="button" class="secondary" onclick="addQuestion('mcq')">
+                <button type="button" class="secondary" id="addMcqButton" onclick="addQuestion('mcq')">
                     + Add MCQ
                 </button>
                 <button type="button" class="secondary" onclick="addQuestion('descriptive')">
@@ -79,7 +95,20 @@
 <script>
 let questionCount = 0;
 
-function addQuestion(type) {
+const SAMPLES = {{ samples|tojson }};
+const MODE_HINTS = {
+    standard: "Students answer MCQs and typed descriptive questions. MCQs are marked automatically.",
+    typed: "Descriptive questions only. Students type their answers and receive an AI evaluation with marks, feedback and status.",
+    handwritten: "Descriptive questions only. Students upload photographs of their handwritten sheet, review the converted text, then submit for marking."
+};
+const SAMPLE_TEXT = {
+    typed: "Fill this form with the sample Computer Networks paper (5 questions, model answers included).",
+    handwritten: "Fill this form with the sample Software Engineering questions. Enter the marks for each question yourself."
+};
+
+function addQuestion(type, preset) {
+    preset = preset || {};
+    const mode = document.getElementById("exam_mode").value;
     questionCount++;
 
     const container = document.createElement("section");
@@ -112,9 +141,11 @@ function addQuestion(type) {
         return element;
     }
 
-    field("Question text", "question_text", "Enter the question", "textarea");
+    const questionField = field("Question text", "question_text", "Enter the question", "textarea");
+    if (preset.text) questionField.value = preset.text;
 
     const marks = field("Marks", "marks", "e.g. 2");
+    if (preset.marks !== undefined && preset.marks !== "") marks.value = preset.marks;
     marks.type = "number";
     marks.min = "0.5";
     marks.max = "10000";
@@ -141,8 +172,9 @@ function addQuestion(type) {
         });
 
         container.appendChild(select);
-    } else {
-        field("Reference answer", "answer_key", "Enter the model answer", "textarea");
+    } else if (mode !== "handwritten") {
+        const answerField = field("Reference answer", "answer_key", "Enter the model answer", "textarea");
+        if (preset.answer) answerField.value = preset.answer;
         field("Marking rubric (optional)", "marking_rubric", "Key points and marks for each point", "textarea").required = false;
     }
 
@@ -189,7 +221,55 @@ document.getElementById("examForm").addEventListener("submit", function(event) {
     }
 });
 
-addQuestion("mcq");
+function applyMode(clearQuestions) {
+    const mode = document.getElementById("exam_mode").value;
+    document.getElementById("modeHint").textContent = MODE_HINTS[mode];
+    document.getElementById("addMcqButton").hidden = mode !== "standard";
+
+    const sampleBox = document.getElementById("sampleBox");
+    sampleBox.hidden = mode === "standard" || !SAMPLES[mode] || SAMPLES[mode].questions.length === 0;
+    if (!sampleBox.hidden) document.getElementById("sampleText").textContent = SAMPLE_TEXT[mode];
+
+    if (clearQuestions) {
+        document.getElementById("questions").innerHTML = "";
+        questionCount = 0;
+        addQuestion(mode === "standard" ? "mcq" : "descriptive");
+    }
+}
+
+let currentMode = "standard";
+
+document.getElementById("exam_mode").addEventListener("change", function() {
+    const filled = [...document.querySelectorAll("#questions textarea, #questions input[type=text], #questions input[type=number]")]
+        .some(input => input.value.trim() !== "");
+
+    if (filled && !confirm("Changing the exam type clears the questions you have entered. Continue?")) {
+        this.value = currentMode;
+        return;
+    }
+
+    currentMode = this.value;
+    applyMode(true);
+});
+
+document.getElementById("loadSample").addEventListener("click", function() {
+    const mode = document.getElementById("exam_mode").value;
+    const sample = SAMPLES[mode];
+    if (!sample) return;
+
+    document.getElementById("title").value = sample.title;
+    document.getElementById("subject").value = sample.subject;
+    if (sample.total_marks !== "") document.getElementById("total_marks").value = sample.total_marks;
+    else document.getElementById("total_marks").value = "";
+
+    document.getElementById("questions").innerHTML = "";
+    questionCount = 0;
+    sample.questions.forEach(item => addQuestion("descriptive", item));
+
+    if (sample.total_marks === "") document.getElementById("total_marks").focus();
+});
+
+applyMode(true);
 </script>
 </body>
 </html>

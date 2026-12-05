@@ -1,10 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ exam.title }} | Smart Eval</title>
-<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033;margin:0;padding:28px 16px}.wrap{max-width:850px;margin:auto}.card{background:#fff;padding:24px;border:1px solid #e5e7eb;border-radius:12px;margin:18px 0}label{display:block;margin:12px 0}textarea{width:100%;min-height:110px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.submit{background:#4f46e5;color:white;border:0;padding:13px 20px;border-radius:8px;font-weight:bold;cursor:pointer}.muted{color:#64748b}a{color:#4f46e5;text-decoration:none}</style></head><body><main class="wrap">
-<p><a href="{{ url_for('student_dashboard') }}">← Dashboard</a></p><h1>{{ exam.title }}</h1><p class="muted">{{ exam.subject }} · {{ exam.total_marks }} marks</p>
+<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#f5f7fb;color:#172033;margin:0;padding:28px 16px}.wrap{max-width:850px;margin:auto}.card{background:#fff;padding:24px;border:1px solid #e5e7eb;border-radius:12px;margin:18px 0}label{display:block;margin:12px 0}textarea{width:100%;min-height:110px;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.submit{background:#4f46e5;color:white;border:0;padding:13px 20px;border-radius:8px;font-weight:bold;cursor:pointer}.muted{color:#64748b}.flash{background:#fff1f2;color:#be123c;padding:12px 14px;border-radius:8px;margin:14px 0}a{color:#4f46e5;text-decoration:none}.badge{display:inline-block;background:#e0e7ff;color:#3730a3;font-size:13px;font-weight:bold;padding:5px 11px;border-radius:999px}.ai{background:linear-gradient(135deg,#eef2ff,#f5f3ff);border:1px solid #c7d2fe;border-radius:12px;padding:16px 18px;margin:16px 0}.ai p{margin:6px 0}.ghost{background:#e0e7ff;color:#3730a3;border:0;padding:10px 15px;border-radius:8px;font-weight:bold;cursor:pointer}</style></head><body><main class="wrap">
+<p><a href="{{ url_for('student_dashboard') }}">← Dashboard</a></p>{% with messages = get_flashed_messages() %}{% for message in messages %}<p class="flash">{{ message }}</p>{% endfor %}{% endwith %}<h1>{{ exam.title }}</h1><p class="muted">{{ exam.subject }} · {{ exam.total_marks }} marks</p>
+{% if exam.exam_mode == 'typed' %}<div class="ai"><span class="badge">✨ Typed Answer Examination</span><p><strong>AI-powered correction.</strong> Type your answers below. After you submit, Smart Eval AI evaluates each answer and shows your marks, feedback and status.</p>{% if demo_answers %}<button type="button" class="ghost" id="fillDemo">Fill demo answers</button> <span class="muted">Demo helper: fills the sample student answers.</span>{% endif %}</div>{% endif %}
 <p><strong>Answer every question.</strong> Once submitted, you cannot retake this exam.</p>
 <form method="POST" onsubmit="return confirm('Submit your exam? You cannot change answers afterwards.');">
 {% for question in questions %}<section class="card"><h3>Q{{ loop.index }}. {{ question.question_text }}</h3><p class="muted">{{ question.marks }} marks</p>
 {% if question.question_type == 'mcq' %}{% for letter, option in question.options.items() %}<label><input type="radio" name="answer_{{ question.id }}" value="{{ letter }}" required> <strong>{{ letter }}.</strong> {{ option }}</label>{% endfor %}
 {% else %}<label for="answer_{{ question.id }}">Your answer</label><textarea id="answer_{{ question.id }}" name="answer_{{ question.id }}" required maxlength="20000" placeholder="Type your answer here..."></textarea>{% endif %}</section>{% endfor %}
-<button class="submit" type="submit">Submit exam</button></form></main></body></html>
+<button class="submit" type="submit">{% if exam.exam_mode == 'typed' %}Submit for AI evaluation{% else %}Submit exam{% endif %}</button></form>
+{% if demo_answers %}<script>
+const DEMO_ANSWERS = {{ demo_answers|tojson }};
+document.getElementById("fillDemo").addEventListener("click", function () {
+  Object.keys(DEMO_ANSWERS).forEach(function (id) {
+    const box = document.getElementById("answer_" + id);
+    if (box) box.value = DEMO_ANSWERS[id];
+  });
+});
+</script>{% endif %}</main></body></html>

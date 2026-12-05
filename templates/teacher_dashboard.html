@@ -102,6 +102,7 @@
                 <div class="grid">
                     {% for exam in exams %}
                     <article class="card">
+                        {% if exam.exam_mode == 'typed' %}<span style="display:inline-block;background:#e0e7ff;color:#3730a3;font-size:12px;font-weight:bold;padding:4px 10px;border-radius:999px;margin-bottom:6px">✨ Typed · AI evaluation</span>{% elif exam.exam_mode == 'handwritten' %}<span style="display:inline-block;background:#e0e7ff;color:#3730a3;font-size:12px;font-weight:bold;padding:4px 10px;border-radius:999px;margin-bottom:6px">✍️ Handwritten · photo upload</span>{% endif %}
                         <h2>{{ exam.title }}</h2>
                         <p>Subject: {{ exam.subject }}</p>
                         <p>Total marks: {{ exam.total_marks }}</p>
